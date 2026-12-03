@@ -65,6 +65,8 @@ tags: [nextjs, cache]
 publish: false            # true = publish; default false = draft
 visibility: public        # public | followers | private
 cover: ./images/cover.png # local path or https URL
+ab_title: Alternate title # optional Variant B title for A/B testing
+ab_cover: ./images/cover-b.png # optional Variant B cover (local path or https URL)
 summary: One-line summary # default: AI summary
 language: en              # ko | en, default: auto-detect
 translation_of: ./post.ko.md # other language version: path or KeyFlow post id
@@ -115,6 +117,16 @@ scheduled_at: "2026-10-20T09:00:00+09:00" # optional future time; leave publish 
 Cards, YouTube embeds, and other rich blocks can render differently across Web, mobile, and desktop readers.
 Keep a descriptive ordinary Markdown link next to important embedded content and verify the intended reader.
 HTTPS iframe support in uploaded HTML does not enable scripts or arbitrary iframes in ordinary Markdown posts.
+
+## Title & Cover A/B testing
+
+- Set \`ab_title\` and/or \`ab_cover\` in frontmatter. On a draft, private, or scheduled post, \`keyflow push\` queues Variant B on the server and auto-starts when published publicly. On a public post, it starts immediately and prints \`https://www.keyflow.me/s/<postId>?ab=a\` and \`?ab=b\`.
+- Manage experiments directly (pass a post ID or pushed \`.md\` file; supports \`--account\` and \`--json\`):
+  - \`keyflow ab status [target]\`
+  - \`keyflow ab start <target> --title "Alt" --cover ./alt.png\`
+  - \`keyflow ab promote <experimentId> <A|B|C>\`
+  - \`keyflow ab cancel <experimentId>\`
+  - \`keyflow ab clear <target>\`
 
 ## Common mistakes
 

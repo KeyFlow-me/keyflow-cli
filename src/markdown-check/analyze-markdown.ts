@@ -85,6 +85,23 @@ export function analyzeMarkdown(filePath: string, source: string, publish?: bool
     const line = frontmatterKeyLine(doc.yaml, 'cover');
     candidates.push({ raw: post.cover, absolutePath: resolveImagePath(filePath, post.cover), root, usage: 'cover', line });
   }
+  if (post?.abCover && isLocalImagePath(post.abCover)) {
+    const line = frontmatterKeyLine(doc.yaml, 'ab_cover');
+    candidates.push({ raw: post.abCover, absolutePath: resolveImagePath(filePath, post.abCover), root, usage: 'cover', line });
+  }
+  if (post && (post.abTitle || post.abCover)) {
+    const titleDiff = Boolean(post.abTitle && post.abTitle.trim() !== post.title.trim());
+    const coverDiff = Boolean(post.abCover && post.abCover.trim() !== (post.cover || '').trim());
+    if (!titleDiff && !coverDiff) {
+      items.push({
+        code: 'ab-no-diff',
+        line: frontmatterKeyLine(doc.yaml, post.abTitle ? 'ab_title' : 'ab_cover'),
+        message: 'ab_title and ab_cover match Variant A; no A/B test will be created.',
+        hint: 'Provide a different ab_title and/or ab_cover to test Variant B.',
+        severity: 'warning',
+      });
+    }
+  }
   for (const ref of collectLocalImages(doc.body)) {
     const line = doc.bodyStartLine + ref.line - 1;
     candidates.push({ raw: ref.raw, absolutePath: resolveImagePath(filePath, ref.raw), root, usage: 'content', line });

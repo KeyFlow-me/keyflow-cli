@@ -19,6 +19,7 @@ import type { CheckItem } from '../markdown-check/check-item.js';
 import type { ResolvedPost } from '../post/resolve-post.js';
 import { writeKeyflowIdentity } from '../post/write-keyflow-identity.js';
 import { uploadPost } from '../post/upload-post.js';
+import { syncPushAbTest, type PushAbTestSummary } from '../ab-test/sync-push-ab-test.js';
 import { printCheckItems } from './print-check-items.js';
 
 type PushOptions = {
@@ -46,6 +47,7 @@ type PushJson = {
   postSaved?: boolean;
   scheduledAt?: string;
   schedule?: { postId: string; version: string; scheduledAt: string; status: 'scheduled' };
+  abTest?: PushAbTestSummary;
   items?: CheckItem[];
   error?: { code?: string; message: string; hint?: string };
 };
@@ -86,8 +88,9 @@ const prepareContent = async (
 ) => {
   let body = post.body;
   let coverImage = post.cover && !isLocalImagePath(post.cover) ? post.cover : undefined;
+  let abCoverImage = post.abCover && !isLocalImagePath(post.abCover) ? post.abCover : undefined;
   const stats: ImageStats = { total: images.length, uploaded: 0, reused: 0 };
-  if (images.length === 0) return { body, coverImage, stats };
+  if (images.length === 0) return { body, coverImage, abCoverImage, stats };
 
   send.log(chalk.gray(`Checking ${images.length} image(s)...`));
   const upload = await uploadImages(send.baseUrl, send.idToken, post.scheduledAt ? 'private' : post.visibility, images);
@@ -98,7 +101,10 @@ const prepareContent = async (
   if (post.cover && isLocalImagePath(post.cover)) {
     coverImage = upload.urls.get(imageKey('cover', resolveImagePath(file, post.cover)));
   }
-  return { body, coverImage, stats };
+  if (post.abCover && isLocalImagePath(post.abCover)) {
+    abCoverImage = upload.urls.get(imageKey('cover', resolveImagePath(file, post.abCover)));
+  }
+  return { body, coverImage, abCoverImage, stats };
 };
 
 async function requireScheduling(baseUrl: string) {
@@ -177,7 +183,7 @@ export const pushCommand = async (filePath: string, options: PushOptions = {}) =
     const send = async (token: string) => {
       const content = await prepareContent(absolutePath, post, analysis.images, { baseUrl, idToken: token, log });
       log(chalk.gray('Uploading content to KeyFlow...'));
-      return { content, saved: await uploadPost(baseUrl, token, post, content.body, content.coverImage) };
+      return { token, content, saved: await uploadPost(baseUrl, token, post, content.body, content.coverImage) };
     };
     let sent;
     try {
@@ -189,7 +195,7 @@ export const pushCommand = async (filePath: string, options: PushOptions = {}) =
       log(chalk.gray('Session token was rejected. Refreshing it once...'));
       sent = await send(await getIdToken(baseUrl, config!, logToken, { fresh: true }));
     }
-    const { content, saved } = sent;
+    const { token: activeToken, content, saved } = sent;
 
     // Remember the post in the file so the next push updates the same post.
     const fileUpdated = saved.postId !== post.postId || Boolean(saved.url && saved.url !== post.existingUrl);
@@ -198,6 +204,8 @@ export const pushCommand = async (filePath: string, options: PushOptions = {}) =
       fs.writeFileSync(absolutePath, writeKeyflowIdentity(current, saved.postId, saved.url));
     }
 
+    const abTest = await syncPushAbTest(baseUrl, activeToken, saved.postId, post, content.coverImage, content.abCoverImage, log);
+
     log(chalk.green.bold(`\n✅ ${post.scheduledAt ? 'Scheduled' : post.status === 'published' ? 'Published' : 'Draft saved'} and verified!`));
     if (saved.schedule) log(chalk.gray(`Scheduled for: ${saved.schedule.scheduledAt} (UTC)`));
     log(chalk.gray(`Post ID: ${saved.postId}`));
@@ -205,7 +213,7 @@ export const pushCommand = async (filePath: string, options: PushOptions = {}) =
     log(chalk.gray(`Status: ${modeLabel}${isUpdate ? ' (updated existing post)' : ''}`));
     if (fileUpdated) log(chalk.gray('Saved keyflow.id and keyflow.url to the file frontmatter.'));
     log('');
-    finish({ ok: true, ...summary, schedule: saved.schedule, account: config!.accountName, postId: saved.postId,
+    finish({ ok: true, ...summary, schedule: saved.schedule, abTest, account: config!.accountName, postId: saved.postId,
       url: saved.url, updated: isUpdate, fileUpdated, images: content.stats }, 0);
   } catch (error) {
     if (error instanceof KeyflowError) {

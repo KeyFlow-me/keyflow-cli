@@ -29,6 +29,8 @@ export function parseFrontmatter(doc) {
         visibility: asString(record.visibility)?.toLowerCase(),
         series: asString(record.series),
         cover: asString(record.cover),
+        abTitle: asString(record.ab_title),
+        abCover: asString(record.ab_cover),
         summary: asString(record.summary),
         language: asString(record.language),
         translationOf: asString(record.translation_of),

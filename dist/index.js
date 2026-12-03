@@ -4,6 +4,7 @@ import { Command } from 'commander';
 import { loginCommand } from './commands/login.js';
 import { logoutCommand } from './commands/logout.js';
 import { pushCommand } from './commands/push.js';
+import { AbCommands } from './commands/ab.js';
 import { HtmlCommands } from './commands/html.js';
 import { statusCommand } from './commands/status.js';
 import { AccountCommands } from './commands/account.js';
@@ -74,6 +75,34 @@ program
     .option('--json', 'Print a machine-readable result')
     .option('--account <name>', 'Upload using only this saved account')
     .action(pushCommand);
+const ab = program.command('ab').description('Manage Title & Cover A/B tests for KeyFlow posts');
+ab.command('status [target]')
+    .description('Show A/B test status (pass a post ID or markdown file, or omit to list all)')
+    .option('--json', 'Print machine-readable JSON')
+    .option('--account <name>', 'Use only this saved account')
+    .action(AbCommands.status);
+ab.command('start <target>')
+    .description('Start (on public posts) or queue (on draft/private posts) an A/B test')
+    .option('--title <text>', 'Variant B title')
+    .option('--cover <pathOrUrl>', 'Variant B cover image (local file or HTTPS URL)')
+    .option('--json', 'Print machine-readable JSON')
+    .option('--account <name>', 'Use only this saved account')
+    .action(AbCommands.start);
+ab.command('promote <experimentId> <winner>')
+    .description('Promote the winning variant (A, B, or C) and end the experiment')
+    .option('--json', 'Print machine-readable JSON')
+    .option('--account <name>', 'Use only this saved account')
+    .action(AbCommands.promote);
+ab.command('cancel <experimentId>')
+    .description('Cancel a running A/B test and keep Variant A')
+    .option('--json', 'Print machine-readable JSON')
+    .option('--account <name>', 'Use only this saved account')
+    .action(AbCommands.cancel);
+ab.command('clear <target>')
+    .description('Clear a queued A/B test on a draft or private post')
+    .option('--json', 'Print machine-readable JSON')
+    .option('--account <name>', 'Use only this saved account')
+    .action(AbCommands.clear);
 const html = program.command('html').description('Save self-contained HTML as a native post or standalone link');
 html.command('push <file>')
     .description('Upload one UTF-8 HTML file (new HTML defaults to a draft post)')

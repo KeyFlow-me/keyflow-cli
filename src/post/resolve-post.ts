@@ -12,6 +12,8 @@ export type ResolvedPost = {
   tags: string[];
   series?: string;
   cover?: string;
+  abTitle?: string;
+  abCover?: string;
   summary?: string;
   language?: string;
   /** Raw `translation_of`; analyzeMarkdown replaces it with the resolved post id. */
@@ -66,6 +68,8 @@ export function resolvePost(doc: SplitDocument, meta: PostMeta, options: Resolve
     tags: meta.tags,
     series: meta.series,
     cover: meta.cover,
+    abTitle: meta.abTitle,
+    abCover: meta.abCover,
     summary: meta.summary,
     language: meta.language,
     translationOf: meta.translationOf,

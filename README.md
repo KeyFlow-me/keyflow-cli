@@ -155,6 +155,8 @@ tags: [nextjs, cache]
 publish: false                  # true = publish
 visibility: public              # public | followers | private
 cover: ./images/cover.png       # local path or https URL
+ab_title: Alternate title       # optional Variant B title for A/B testing
+ab_cover: ./images/cover-b.png  # optional Variant B cover (local path or https URL)
 summary: One-line summary       # default: KeyFlow writes an AI summary
 language: en                    # ko | en, default: detected
 translation_of: ./post.ko.md    # other language version: path or KeyFlow post id
@@ -260,7 +262,38 @@ and orphaned results can be permanently deleted after confirmation.
 See [HTML upload contract and verification](./docs/html-artifacts.md) for the API
 workflow, supported scope, and release checks.
 
-### 6. Version and Updates
+### 6. A/B Testing Titles & Covers
+
+Test an alternate title (`ab_title`) and/or cover image (`ab_cover`) directly from frontmatter or via `keyflow ab`:
+
+```yaml
+---
+title: Original Title
+cover: ./images/cover-a.png
+ab_title: Challenger Title
+ab_cover: ./images/cover-b.png
+publish: true
+---
+```
+
+- On a **draft, private, or scheduled** post, `keyflow push` queues the Variant B configuration on the server and automatically starts the A/B test when the post is published publicly.
+- On a **publicly published** post, `keyflow push` starts the experiment immediately and prints the short share links (`https://www.keyflow.me/s/{postId}?ab=a` and `?ab=b`).
+- Local `ab_cover` files follow the same validation and upload rules as `cover`.
+
+Manage experiments directly with `keyflow ab` (accepts either a post ID or a pushed `.md` file with `keyflow.id`):
+
+```bash
+keyflow ab status                       # list all experiments
+keyflow ab status post.md               # inspect one post (or pass a post ID)
+keyflow ab start post.md --title "Alt" --cover ./alt.png
+keyflow ab promote <experimentId> B
+keyflow ab cancel <experimentId>
+keyflow ab clear post.md                # remove a queued draft A/B test
+```
+
+All `keyflow ab` subcommands support `--account <name>` and `--json`.
+
+### 7. Version and Updates
 Show the installed CLI version:
 
 ```bash

@@ -10,6 +10,8 @@ export type PostMeta = {
   visibility?: string;
   series?: string;
   cover?: string;
+  abTitle?: string;
+  abCover?: string;
   summary?: string;
   language?: string;
   /** Raw `translation_of`: a path to the other language's markdown file, or a KeyFlow post id. */
@@ -44,6 +46,8 @@ export function parseFrontmatter(doc: SplitDocument): PostMeta {
     visibility: asString(record.visibility)?.toLowerCase(),
     series: asString(record.series),
     cover: asString(record.cover),
+    abTitle: asString(record.ab_title),
+    abCover: asString(record.ab_cover),
     summary: asString(record.summary),
     language: asString(record.language),
     translationOf: asString(record.translation_of),

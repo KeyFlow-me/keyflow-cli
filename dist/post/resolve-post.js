@@ -35,6 +35,8 @@ export function resolvePost(doc, meta, options) {
         tags: meta.tags,
         series: meta.series,
         cover: meta.cover,
+        abTitle: meta.abTitle,
+        abCover: meta.abCover,
         summary: meta.summary,
         language: meta.language,
         translationOf: meta.translationOf,
