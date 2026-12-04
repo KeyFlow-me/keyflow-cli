@@ -26,6 +26,12 @@ export function resolvePost(doc, meta, options) {
             titleSource = 'filename';
         }
     }
+    else {
+        body = stripDuplicateLeadingH1(body, title, doc.eol);
+    }
+    if (meta.cover) {
+        body = stripDuplicateLeadingCover(body, meta.cover, doc.eol);
+    }
     return {
         title,
         titleSource,
@@ -74,4 +80,41 @@ function removeLine(body, index, eol) {
     const removeCount = lines[index + 1] !== undefined && lines[index + 1].trim() === '' ? 2 : 1;
     lines.splice(index, removeCount);
     return lines.join(eol);
+}
+function firstNonBlankLineIndex(lines) {
+    return lines.findIndex((line) => line.trim() !== '');
+}
+function normalizeHeadingText(value) {
+    return value.replace(/\s+/g, ' ').trim().toLowerCase();
+}
+function normalizeCoverRef(value) {
+    return value.trim().replace(/^<(.+)>$/, '$1').replace(/^\.\//, '');
+}
+/** Strip a leading H1 when frontmatter already defines the exact same title and body content follows. */
+function stripDuplicateLeadingH1(body, title, eol) {
+    const lines = body.split(/\r?\n/);
+    const idx = firstNonBlankLineIndex(lines);
+    if (idx === -1)
+        return body;
+    const match = lines[idx].match(/^ {0,3}#[ \t]+(.+?)(?:[ \t]+#+)?[ \t]*$/);
+    if (!match)
+        return body;
+    if (normalizeHeadingText(match[1]) !== normalizeHeadingText(title))
+        return body;
+    const stripped = removeLine(body, idx, eol);
+    return stripped.trim().length > 0 ? stripped : body;
+}
+/** Strip a leading standalone Markdown image when it duplicates frontmatter `cover` and body content follows. */
+function stripDuplicateLeadingCover(body, cover, eol) {
+    const lines = body.split(/\r?\n/);
+    const idx = firstNonBlankLineIndex(lines);
+    if (idx === -1)
+        return body;
+    const match = lines[idx].match(/^ {0,3}!\[[^\]]*\]\(([^)\s]+)(?:[ \t]+(?:"[^"]*"|'[^']*'))?\)[ \t]*$/);
+    if (!match)
+        return body;
+    if (normalizeCoverRef(match[1]) !== normalizeCoverRef(cover))
+        return body;
+    const stripped = removeLine(body, idx, eol);
+    return stripped.trim().length > 0 ? stripped : body;
 }

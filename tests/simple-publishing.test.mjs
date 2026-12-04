@@ -81,6 +81,27 @@ test('frontmatter fields are parsed and title from frontmatter keeps the body H1
   assert.equal(post.body, '# Section\ntext');
 });
 
+test('duplicate leading H1 and duplicate leading cover image are stripped from uploaded body', () => {
+  const source = [
+    '---',
+    'title: My Post Title',
+    'cover: ./images/cover.png',
+    '---',
+    '',
+    '# My Post Title',
+    '',
+    '![Cover](images/cover.png)',
+    '',
+    'Real body paragraph.',
+    '',
+    '![Diagram](./images/diagram.png)',
+  ].join('\n');
+  const post = resolve(source);
+  assert.equal(post.title, 'My Post Title');
+  assert.equal(post.cover, './images/cover.png');
+  assert.equal(post.body.trim(), 'Real body paragraph.\n\n![Diagram](./images/diagram.png)');
+});
+
 test('publish defaults: publish true => published public; --publish flag works the same', () => {
   const published = resolve('---\npublish: true\n---\n# T\nx');
   assert.equal(published.status, 'published');
